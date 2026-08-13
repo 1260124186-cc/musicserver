@@ -1,0 +1,113 @@
+import { useContext } from "react";
+import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
+import { faPlus, faMinus, faCopy } from "@fortawesome/free-solid-svg-icons";
+import { getTrackCoverFromId } from "./apiserver";
+import { AppContext } from "./AppState";
+import { showContextMenu, ContextMenuItem } from "./ContextMenu";
+import type { TrackData } from "./TrackData";
+
+import "./Track.css";
+
+export function getTrackCover(track: TrackData): string {
+  return track.thumbnail_path ?? getTrackCoverFromId(track.short_id);
+}
+
+export function Track({
+  track,
+  highlighted,
+  index,
+  canEnqueue,
+  canUnqueue,
+}: {
+  track: TrackData;
+  highlighted?: boolean;
+  index?: number;
+  canEnqueue?: boolean;
+  canUnqueue?: boolean;
+}) {
+  const c = useContext(AppContext)!;
+  const { setCurrentTrack, enqueuedTrackIndex, setEnqueuedTrackIndex } =
+    useContext(AppContext)!;
+  const isHighlighted =
+    highlighted || (index !== undefined && index === enqueuedTrackIndex);
+  return (
+    <div className={`track ${isHighlighted ? "highlighted" : ""}`}>
+      <img
+        className="track-cover"
+        src={getTrackCover(track)}
+        onClick={(e) => {
+          showContextMenu(
+            e.currentTarget,
+            <>
+              <ContextMenuItem
+                icon={faCopy}
+                onClick={() =>
+                  navigator.clipboard.writeText(
+                    `${track.name} - ${track.artist}`,
+                  )
+                }
+              >
+                Copy info
+              </ContextMenuItem>
+            </>,
+          );
+        }}
+      />
+      <div className="track-info">
+        <a
+          className="track-title"
+          href="#"
+          onClick={(e) => {
+            e.preventDefault();
+            if (index !== undefined) setEnqueuedTrackIndex(index);
+            setCurrentTrack(track);
+          }}
+        >
+          {track.name}
+        </a>
+        <p>
+          {track.album !== "" && (
+            <a
+              className="track-album"
+              href="#"
+              onClick={(e) => {
+                e.preventDefault();
+                c.setSearchQuery(`album:"${track.album}"`);
+              }}
+            >
+              {track.album}
+            </a>
+          )}
+          {track.artist !== "" && (
+            <a
+              className="track-artist"
+              href="#"
+              onClick={(e) => {
+                e.preventDefault();
+                c.setSearchQuery(`artist:"${track.artist}"`);
+              }}
+            >
+              {track.artist}
+            </a>
+          )}
+        </p>
+      </div>
+      {canEnqueue && (
+        <button
+          className="icon-btn track-queue-btn"
+          onClick={() => c.enqueueTrack(track)}
+        >
+          <FontAwesomeIcon icon={faPlus} />
+        </button>
+      )}
+      {canUnqueue && index !== undefined && (
+        <button
+          className="icon-btn track-queue-btn"
+          onClick={() => c.unqueueTrack(index)}
+        >
+          <FontAwesomeIcon icon={faMinus} />
+        </button>
+      )}
+    </div>
+  );
+}
